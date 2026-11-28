@@ -27,8 +27,8 @@
         <span class="eyebrow">Start a conversation</span>
         <h1>Your people. <span class="gradient-text">One quiet place.</span></h1>
         <p>
-          Create your account, verify your email, and start chatting in
-          real time. No noise, no clutter, no distractions.
+          Create your account and start chatting in real time. No noise, no
+          clutter, no distractions.
         </p>
 
         <ul class="feature-list">
@@ -48,7 +48,7 @@
             <span class="feature-icon" aria-hidden="true">
               <svg viewBox="0 0 24 24" fill="none"><path d="M12 3 5 6v5c0 4.4 2.9 8.4 7 9.8 4.1-1.4 7-5.4 7-9.8V6l-7-3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
             </span>
-            <span>Email verification keeps your account secure</span>
+            <span>Get started in seconds — no extra steps</span>
           </li>
         </ul>
       </div>
@@ -65,7 +65,7 @@
 
     <main class="auth-main">
       <div class="auth-card">
-        <div class="auth-card-head" id="signupCardHead">
+        <div class="auth-card-head">
           <span class="eyebrow">Create account</span>
           <h2>Join Echo</h2>
           <p>It only takes a minute to get started.</p>
@@ -112,35 +112,6 @@
             Create account
           </button>
         </form>
-
-        <section class="otp-step" id="otpStep" hidden>
-          <div class="otp-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none"><path d="M4 6h16v12H4V6Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m4 7 8 6 8-6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
-          </div>
-          <h2>Verify your email</h2>
-          <p class="otp-copy">
-            We sent a verification code to
-            <strong id="otpEmail">your email</strong>.
-          </p>
-
-          <form id="otpForm" novalidate>
-            <label class="field">
-              <span>Verification code</span>
-              <input id="otpInput" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="Enter the code" maxlength="8" required>
-            </label>
-
-            <div class="form-alert" id="otpAlert" role="alert" hidden></div>
-
-            <button class="btn btn-primary btn-block" id="otpSubmit" type="submit">
-              Verify email
-            </button>
-          </form>
-
-          <p class="otp-note">
-            The code is sent by your existing backend. If it does not arrive,
-            check your spam folder.
-          </p>
-        </section>
 
         <p class="auth-switch">
           Already have an account?

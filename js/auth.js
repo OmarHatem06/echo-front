@@ -2,7 +2,7 @@
  * Echo Chat - authentication
  *
  * Handles:
- * - Login / signup / email OTP confirmation
+ * - Login / signup
  * - Storing the access token in localStorage
  * - Sending the raw token in the Authorization header (no "Bearer ")
  * - Redirecting unauthenticated visitors to login.html
@@ -319,14 +319,6 @@
     return data;
   }
 
-  async function confirmOTP(email, otp) {
-    return apiFetch(cfg.ENDPOINTS.CONFIRM_OTP, {
-      method: "POST",
-      auth: false,
-      body: { email: email, otp: otp }
-    });
-  }
-
   function handleSocketAuthFailure(message) {
     clearToken();
     if (window.ChatSocket) window.ChatSocket.disconnect();
@@ -416,10 +408,10 @@
   function showQueryAlert(element) {
     const params = new URLSearchParams(window.location.search);
     const error = params.get("error");
-    const verified = params.get("verified");
+    const created = params.get("created");
 
     if (error) setAlert(element, "error", error);
-    if (verified) setAlert(element, "success", "Email verified. You can log in now.");
+    if (created) setAlert(element, "success", "Account created. You can log in now.");
   }
 
   /* ------------------------------------------------------------------ */
@@ -478,16 +470,6 @@
     const alertBox = document.getElementById("signupAlert");
     const submitButton = document.getElementById("signupSubmit");
 
-    const otpStep = document.getElementById("otpStep");
-    const otpForm = document.getElementById("otpForm");
-    const otpInput = document.getElementById("otpInput");
-    const otpAlert = document.getElementById("otpAlert");
-    const otpEmail = document.getElementById("otpEmail");
-    const otpSubmit = document.getElementById("otpSubmit");
-    const signupCardHead = document.getElementById("signupCardHead");
-
-    let pendingEmail = "";
-
     setupPasswordToggles();
 
     form.addEventListener("submit", async function (event) {
@@ -531,43 +513,11 @@
           password: password
         });
 
-        pendingEmail = email;
-        otpEmail.textContent = email;
-        form.hidden = true;
-        if (signupCardHead) signupCardHead.hidden = true;
-        otpStep.hidden = false;
-        otpInput.value = "";
-        setAlert(otpAlert, "", "");
-        otpInput.focus();
+        window.location.replace("login.html?created=1");
       } catch (error) {
         setAlert(alertBox, "error", error.message || "Signup failed.");
       } finally {
         setLoading(submitButton, false);
-      }
-    });
-
-    otpForm.addEventListener("submit", async function (event) {
-      event.preventDefault();
-
-      const otp = otpInput.value.trim();
-      if (!/^\d{4,8}$/.test(otp)) {
-        setAlert(otpAlert, "error", "Enter the verification code from your email.");
-        return;
-      }
-
-      setAlert(otpAlert, "", "");
-      setLoading(otpSubmit, true, "Verifying...");
-
-      try {
-        await confirmOTP(pendingEmail, otp);
-        setAlert(otpAlert, "success", "Email verified. Redirecting to login...");
-        otpInput.disabled = true;
-        window.setTimeout(function () {
-          window.location.replace("login.html?verified=1");
-        }, 1200);
-      } catch (error) {
-        setAlert(otpAlert, "error", error.message || "Verification failed.");
-        setLoading(otpSubmit, false);
       }
     });
   }
@@ -579,7 +529,6 @@
   window.Auth = {
     apiFetch: apiFetch,
     clearToken: clearToken,
-    confirmOTP: confirmOTP,
     decodeJwt: decodeJwt,
     getCurrentUser: getCurrentUser,
     getToken: getToken,

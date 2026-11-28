@@ -586,51 +586,6 @@ kbd {
   font-weight: 600;
 }
 
-.otp-step {
-  animation: fadeUp 0.35s ease both;
-}
-
-.otp-step h2 {
-  margin: 14px 0 8px;
-  font-size: 26px;
-  letter-spacing: -0.03em;
-}
-
-.otp-copy {
-  margin: 0 0 22px;
-  color: var(--text-2);
-  font-size: 14px;
-  line-height: 1.6;
-}
-
-.otp-copy strong {
-  color: var(--text);
-}
-
-.otp-icon {
-  width: 54px;
-  height: 54px;
-  border-radius: 16px;
-  background: rgba(109, 140, 255, 0.12);
-  border: 1px solid rgba(109, 140, 255, 0.2);
-  color: #a9bbff;
-  display: grid;
-  place-items: center;
-}
-
-.otp-icon svg {
-  width: 26px;
-  height: 26px;
-}
-
-.otp-note {
-  margin: 16px 0 0;
-  color: var(--text-3);
-  font-size: 12px;
-  line-height: 1.55;
-  text-align: center;
-}
-
 /* ==================================================================
    App shell
    ================================================================== */

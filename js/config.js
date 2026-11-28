@@ -24,7 +24,6 @@ window.CHAT_CONFIG = {
     // Confirmed in src/auth/auth.controller.js
     SIGNUP: "/auth/signup",
     LOGIN: "/auth/login",
-    CONFIRM_OTP: "/auth/confirmOTP",
 
     /*
      * Backed by real endpoints in src/User/user.controller.js:
