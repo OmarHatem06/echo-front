@@ -14,7 +14,7 @@
  * All API and Socket.IO traffic goes to the hosted backend.
  * Endpoint paths below are appended to this base URL unchanged.
  */
-const BACKEND_BASE_URL = "http://echo-chatting.onrender.com";
+const BACKEND_BASE_URL = "https://echo-chatting.onrender.com";
 
 window.CHAT_CONFIG = {
   BACKEND_URL: BACKEND_BASE_URL,
