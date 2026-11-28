@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#070a0f">
+  <title>Log in · Echo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="auth-page" data-page="login">
+  <div class="auth-shell">
+    <section class="auth-showcase">
+      <a class="brand" href="login.html" aria-label="Echo home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M7.2 17.4 4.6 19l.7-3.1A7.4 7.4 0 0 1 4 11.6C4 7.4 7.6 4 12 4s8 3.4 8 7.6-3.6 7.6-8 7.6c-1.7 0-3.3-.5-4.8-1.8Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+            <path d="M8.4 11.6h.01M12 11.6h.01M15.6 11.6h.01" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span>Echo</span>
+      </a>
+
+      <div class="showcase-copy">
+        <span class="eyebrow">Real-time conversations</span>
+        <h1>Messages that feel <span class="gradient-text">instant.</span></h1>
+        <p>
+          A focused place for your conversations. Clean, fast, and built for
+          the people you actually want to talk to.
+        </p>
+
+        <ul class="feature-list">
+          <li>
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><path d="m5 12 4 4L19 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <span>Private conversations, one connection at a time</span>
+          </li>
+          <li>
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+            </span>
+            <span>Instant delivery with real-time Socket.IO events</span>
+          </li>
+          <li>
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M12 3 5 6v5c0 4.4 2.9 8.4 7 9.8 4.1-1.4 7-5.4 7-9.8V6l-7-3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <span>Your token stays in your browser, sent only to your backend</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="showcase-footer">
+        <span class="showcase-dot"></span>
+        <span>Built with HTML, CSS and vanilla JavaScript</span>
+      </div>
+
+      <div class="orb orb-one" aria-hidden="true"></div>
+      <div class="orb orb-two" aria-hidden="true"></div>
+      <div class="showcase-grid" aria-hidden="true"></div>
+    </section>
+
+    <main class="auth-main">
+      <div class="auth-card">
+        <div class="auth-card-head">
+          <span class="eyebrow">Welcome back</span>
+          <h2>Log in to Echo</h2>
+          <p>Pick up right where you left off.</p>
+        </div>
+
+        <form id="loginForm" novalidate>
+          <label class="field">
+            <span>Email</span>
+            <input id="loginEmail" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+          </label>
+
+          <label class="field">
+            <span>Password</span>
+            <span class="password-wrap">
+              <input id="loginPassword" name="password" type="password" autocomplete="current-password" placeholder="Enter your password" required>
+              <button type="button" class="password-toggle" data-toggle-password="loginPassword" aria-label="Show password">Show</button>
+            </span>
+          </label>
+
+          <div class="form-alert" id="loginAlert" role="alert" hidden></div>
+
+          <button class="btn btn-primary btn-block" id="loginSubmit" type="submit">
+            Log in
+          </button>
+        </form>
+
+        <p class="auth-switch">
+          New to Echo?
+          <a href="signup.html">Create an account</a>
+        </p>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/auth.js"></script>
+</body>
+</html>

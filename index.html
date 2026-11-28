@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#070a0f">
+  <title>Echo · Chat</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="app-page" data-page="app">
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <header class="sidebar-top">
+        <a class="brand brand-small" href="index.html" aria-label="Echo home">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M7.2 17.4 4.6 19l.7-3.1A7.4 7.4 0 0 1 4 11.6C4 7.4 7.6 4 12 4s8 3.4 8 7.6-3.6 7.6-8 7.6c-1.7 0-3.3-.5-4.8-1.8Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+              <path d="M8.4 11.6h.01M12 11.6h.01M15.6 11.6h.01" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+            </svg>
+          </span>
+          <span>Echo</span>
+        </a>
+
+        <div class="sidebar-header-actions">
+          <button class="icon-btn new-chat-btn" id="newChatBtn" type="button" title="New conversation" aria-label="Start a new conversation">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+            </svg>
+          </button>
+          <button class="icon-btn new-group-btn" id="newGroupBtn" type="button" title="New group" aria-label="Create a group">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="9" cy="8" r="3.2" stroke="currentColor" stroke-width="1.7"/>
+              <path d="M3.5 19c.6-3 2.7-4.6 5.5-4.6s4.9 1.6 5.5 4.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+              <path d="M18 7v6M15 10h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <div class="sidebar-search">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.8"/>
+          <path d="m16 16 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        </svg>
+        <input id="searchInput" type="search" placeholder="Search by username or ID" autocomplete="off" aria-label="Search conversations">
+        <button class="search-clear" id="clearSearch" type="button" aria-label="Clear search" hidden>
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="m7 7 10 10M17 7 7 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <div class="sidebar-section-head">
+        <span>Recent conversations</span>
+        <span class="count-pill" id="conversationCount">0</span>
+      </div>
+
+      <div class="conversation-list" id="conversationList" aria-live="polite"></div>
+
+      <div class="sidebar-empty" id="sidebarEmpty">
+        <div class="sidebar-empty-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v8Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+            <path d="M8 9h8M8 13h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <p id="sidebarEmptyText">No conversations yet. Search a username to start chatting.</p>
+        <button class="btn btn-ghost btn-small" id="sidebarNewChat" type="button">New conversation</button>
+      </div>
+
+      <footer class="profile-bar">
+        <div class="avatar avatar-md" id="profileAvatar" aria-hidden="true">?</div>
+        <div class="profile-info">
+          <div class="profile-name" id="profileName">Loading…</div>
+          <div class="profile-status">
+            <span class="status-dot" id="profileStatusDot"></span>
+            <span id="profileStatusText">Connecting…</span>
+          </div>
+        </div>
+        <button class="icon-btn" id="openProfileBtn" type="button" title="My profile" aria-label="Open my profile">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <circle cx="12" cy="8.2" r="3.4" stroke="currentColor" stroke-width="1.7"/>
+            <path d="M5.2 19.5c.7-3.4 3.4-5.3 6.8-5.3s6.1 1.9 6.8 5.3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+          </svg>
+        </button>
+        <button class="icon-btn" id="logoutBtn" type="button" title="Log out" aria-label="Log out">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M10 17l5-5-5-5M15 12H4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </footer>
+    </aside>
+
+    <main class="chat-panel" id="chatPanel">
+      <section class="welcome-state" id="welcomeState">
+        <div class="welcome-orb" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M7.2 17.4 4.6 19l.7-3.1A7.4 7.4 0 0 1 4 11.6C4 7.4 7.6 4 12 4s8 3.4 8 7.6-3.6 7.6-8 7.6c-1.7 0-3.3-.5-4.8-1.8Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M8.4 11.6h.01M12 11.6h.01M15.6 11.6h.01" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <span class="eyebrow">Your inbox</span>
+        <h1>Conversations, in real time.</h1>
+        <p>Select a chat from the sidebar or start a new conversation with a user ID.</p>
+        <button class="btn btn-primary" id="welcomeNewChat" type="button">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          </svg>
+          Start a conversation
+        </button>
+        <div class="welcome-hint">
+          <kbd>Enter</kbd> sends · <kbd>Shift</kbd> + <kbd>Enter</kbd> adds a new line
+        </div>
+      </section>
+
+      <section class="chat-view" id="chatView" hidden>
+        <header class="chat-topbar">
+          <button class="icon-btn mobile-back" id="mobileBackBtn" type="button" aria-label="Back to conversations">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="m15 18-6-6 6-6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
+
+          <div class="avatar avatar-md" id="chatAvatar" aria-hidden="true">?</div>
+
+          <div class="chat-peer">
+            <h2 id="chatName">Conversation</h2>
+            <div class="peer-status">
+              <span class="status-dot" id="chatStatusDot"></span>
+              <span id="chatStatusText">Offline</span>
+            </div>
+          </div>
+
+          <div class="chat-actions">
+            <button class="icon-btn" id="editGroupNameBtn" type="button" title="Edit group name" aria-label="Edit group name" hidden>
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="m4 20 4.2-.9L19 8.3a2.1 2.1 0 0 0-3-3L5.2 16.1 4 20Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+                <path d="m14.8 6.5 2.7 2.7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+              </svg>
+            </button>
+            <button class="icon-btn" id="addGroupMemberBtn" type="button" title="Add group members" aria-label="Add group members" hidden>
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <circle cx="9" cy="8" r="3.2" stroke="currentColor" stroke-width="1.7"/>
+                <path d="M3.5 19c.6-3 2.7-4.6 5.5-4.6s4.9 1.6 5.5 4.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+                <path d="M18 7v6M15 10h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+              </svg>
+            </button>
+            <span class="connection-pill connecting" id="connectionPill">Connecting</span>
+          </div>
+        </header>
+
+        <div class="messages-wrap" id="messagesWrap">
+          <div class="messages" id="messages" aria-live="polite"></div>
+
+          <div class="messages-loading" id="messagesLoading" hidden>
+            <span class="spinner" aria-hidden="true"></span>
+            <span>Loading messages…</span>
+          </div>
+
+          <div class="messages-empty" id="messagesEmpty" hidden>
+            <div class="messages-empty-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v8Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                <path d="M8 9h8M8 13h5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <h3>No messages yet</h3>
+            <p>Say hello and start the conversation.</p>
+          </div>
+        </div>
+
+        <form class="composer" id="messageForm" autocomplete="off">
+          <div class="attachment-chip" id="attachmentChip" hidden>
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <rect x="3" y="3" width="18" height="18" rx="4" stroke="currentColor" stroke-width="1.7"/>
+              <circle cx="9" cy="9" r="1.6" fill="currentColor"/>
+              <path d="m4.5 17.5 4.7-4.7a1.6 1.6 0 0 1 2.3 0l6 6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+            </svg>
+            <span id="attachmentName"></span>
+            <button type="button" id="removeAttachment" aria-label="Remove attachment">&times;</button>
+          </div>
+          <div class="upload-status" id="uploadStatus" role="status" aria-live="polite" hidden>
+            <span class="upload-spinner" aria-hidden="true"></span>
+            <span id="uploadStatusText">Uploading…</span>
+          </div>
+          <div class="composer-box">
+            <button class="attach-btn" id="attachBtn" type="button" aria-label="Attach a file">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M21.4 11.05 12.3 20.2a5.5 5.5 0 0 1-7.78-7.78l8.49-8.48a3.67 3.67 0 0 1 5.19 5.19l-8.49 8.49a1.83 1.83 0 0 1-2.6-2.6l7.78-7.77" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </button>
+            <input type="file" id="imageInput" multiple accept="image/png,image/jpeg,image/jpg,image/gif,image/webp,video/mp4,video/mpeg,application/pdf,.mp4,.mpeg,.png,.jpg,.jpeg,.gif,.webp,.pdf" hidden>
+            <textarea id="messageInput" rows="1" placeholder="Write a message..." maxlength="2000" aria-label="Message"></textarea>
+            <button class="send-btn" id="sendBtn" type="submit" aria-label="Send message" disabled>
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="m4 4 17 8-17 8 3.5-8L4 4Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+                <path d="M7.5 12H21" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
+              </svg>
+            </button>
+          </div>
+          <div class="composer-hint">
+            <span><kbd>Enter</kbd> to send</span>
+            <span><kbd>Shift</kbd> + <kbd>Enter</kbd> for a new line</span>
+          </div>
+        </form>
+      </section>
+    </main>
+  </div>
+
+  <div class="modal-backdrop" id="newChatModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="newChatTitle">
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow">New conversation</span>
+          <h3 id="newChatTitle">Start chatting</h3>
+        </div>
+        <button class="icon-btn" id="closeNewChat" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="m7 7 10 10M17 7 7 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <p class="modal-copy">
+        Search for a username to start a conversation. Results come from your
+        backend's <code>GET /user/search</code> endpoint.
+      </p>
+
+      <form id="newChatForm" novalidate>
+        <label class="field">
+          <span>Username</span>
+          <input id="newChatSearch" name="username" type="search" placeholder="Search usernames" autocomplete="off" spellcheck="false" required>
+        </label>
+
+        <div class="form-alert" id="newChatAlert" role="alert" hidden></div>
+
+        <div class="user-results" id="newChatResults" hidden></div>
+      </form>
+
+      <p class="modal-note">
+        Picking a user opens the chat immediately; no user ID needed.
+      </p>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="groupModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="groupModalTitle">
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow" id="groupModalEyebrow">New group</span>
+          <h3 id="groupModalTitle">Create a group</h3>
+        </div>
+        <button class="icon-btn" id="closeGroupModal" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="m7 7 10 10M17 7 7 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <p class="modal-copy" id="groupModalCopy">
+        Search for users and pick the members you want to add. You are added as
+        the group creator automatically.
+      </p>
+
+      <form id="groupForm" novalidate>
+        <div class="profile-photo-row" id="groupPhotoRow" hidden>
+          <div class="avatar avatar-lg" id="groupModalAvatar" aria-hidden="true">👥</div>
+          <div class="profile-photo-actions">
+            <input type="file" id="groupPicInput" accept="image/png,image/jpeg,image/jpg,image/gif,image/webp" hidden>
+            <button class="btn btn-ghost btn-small" id="changeGroupPicBtn" type="button">Change photo</button>
+            <span class="field-hint" id="groupPicStatus">JPG, PNG, GIF or WebP. Use Upload photo when ready.</span>
+          </div>
+        </div>
+
+        <label class="field" id="groupNameField">
+          <span>Group name</span>
+          <input id="groupNameInput" name="GroupName" type="text" placeholder="e.g. Weekend trip" autocomplete="off" spellcheck="false">
+        </label>
+
+        <label class="field" id="groupMembersField">
+          <span>Add members</span>
+          <input id="groupMemberSearch" type="search" placeholder="Search usernames" autocomplete="off" spellcheck="false">
+        </label>
+
+        <div class="form-alert" id="groupAlert" role="alert" hidden></div>
+
+        <div class="user-results" id="groupMemberResults" hidden></div>
+        <div class="selected-members" id="groupSelectedMembers" hidden></div>
+
+        <div class="modal-actions">
+          <button class="btn btn-ghost" id="groupCancel" type="button">Cancel</button>
+          <button class="btn btn-ghost" id="groupPhotoSubmit" type="button" hidden title="Upload the selected photo only">Upload photo</button>
+          <button class="btn btn-primary" id="groupSubmit" type="submit">Create group</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="profileModal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle">
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow">Your account</span>
+          <h3 id="profileModalTitle">My profile</h3>
+        </div>
+        <button class="icon-btn" id="closeProfileModal" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="m7 7 10 10M17 7 7 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <p class="modal-copy">
+        These details come from your account. Save changes whenever you want.
+      </p>
+
+      <div class="profile-photo-row">
+        <div class="avatar avatar-lg" id="profileModalAvatar" aria-hidden="true">?</div>
+        <div class="profile-photo-actions">
+          <input type="file" id="profilePicInput" accept="image/png,image/jpeg,image/jpg,image/gif,image/webp" hidden>
+          <button class="btn btn-ghost btn-small" id="changePhotoBtn" type="button">Change photo</button>
+          <span class="field-hint" id="profilePicStatus">JPG, PNG, GIF or WebP. Uploads when you save.</span>
+        </div>
+      </div>
+
+      <form id="profileForm" novalidate>
+        <div class="field-grid">
+          <label class="field">
+            <span>Username</span>
+            <input id="profileUsername" name="username" type="text" autocomplete="username" spellcheck="false" required>
+          </label>
+
+          <label class="field">
+            <span>Phone number</span>
+            <input id="profilePhone" name="phoneNumber" type="tel" autocomplete="tel" required>
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Email</span>
+          <input id="profileEmail" name="email" type="email" autocomplete="email" spellcheck="false" required>
+        </label>
+
+        <div class="form-alert" id="profileAlert" role="alert" hidden></div>
+
+        <div class="modal-actions">
+          <button class="btn btn-ghost" id="profileCancel" type="button">Cancel</button>
+          <button class="btn btn-primary" id="profileSubmit" type="submit">Save changes</button>
+        </div>
+      </form>
+
+      <p class="modal-note">
+        Only username, email and phone number can be updated here. Password changes and account verification are not part of this form.
+      </p>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="https://cdn.socket.io/4.8.1/socket.io.min.js"></script>
+  <script src="js/config.js"></script>
+  <script src="js/auth.js"></script>
+  <script src="js/socket.js"></script>
+  <script src="js/chat.js"></script>
+</body>
+</html>

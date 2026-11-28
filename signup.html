@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#070a0f">
+  <title>Create account · Echo</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body class="auth-page" data-page="signup">
+  <div class="auth-shell">
+    <section class="auth-showcase">
+      <a class="brand" href="login.html" aria-label="Echo home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M7.2 17.4 4.6 19l.7-3.1A7.4 7.4 0 0 1 4 11.6C4 7.4 7.6 4 12 4s8 3.4 8 7.6-3.6 7.6-8 7.6c-1.7 0-3.3-.5-4.8-1.8Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+            <path d="M8.4 11.6h.01M12 11.6h.01M15.6 11.6h.01" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span>Echo</span>
+      </a>
+
+      <div class="showcase-copy">
+        <span class="eyebrow">Start a conversation</span>
+        <h1>Your people. <span class="gradient-text">One quiet place.</span></h1>
+        <p>
+          Create your account, verify your email, and start chatting in
+          real time. No noise, no clutter, no distractions.
+        </p>
+
+        <ul class="feature-list">
+          <li>
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="9" cy="7" r="4" stroke="currentColor" stroke-width="1.7"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            </span>
+            <span>A clean profile with your username and presence</span>
+          </li>
+          <li>
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M21 15a4 4 0 0 1-4 4H8l-5 3V7a4 4 0 0 1 4-4h10a4 4 0 0 1 4 4v8Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M8 9h8M8 13h5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            </span>
+            <span>Message history that loads when you open a chat</span>
+          </li>
+          <li>
+            <span class="feature-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M12 3 5 6v5c0 4.4 2.9 8.4 7 9.8 4.1-1.4 7-5.4 7-9.8V6l-7-3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <span>Email verification keeps your account secure</span>
+          </li>
+        </ul>
+      </div>
+
+      <div class="showcase-footer">
+        <span class="showcase-dot"></span>
+        <span>Built with HTML, CSS and vanilla JavaScript</span>
+      </div>
+
+      <div class="orb orb-one" aria-hidden="true"></div>
+      <div class="orb orb-two" aria-hidden="true"></div>
+      <div class="showcase-grid" aria-hidden="true"></div>
+    </section>
+
+    <main class="auth-main">
+      <div class="auth-card">
+        <div class="auth-card-head" id="signupCardHead">
+          <span class="eyebrow">Create account</span>
+          <h2>Join Echo</h2>
+          <p>It only takes a minute to get started.</p>
+        </div>
+
+        <form id="signupForm" novalidate>
+          <label class="field">
+            <span>Username</span>
+            <input id="signupUsername" name="username" type="text" autocomplete="username" placeholder="Choose a username" minlength="3" required>
+          </label>
+
+          <label class="field">
+            <span>Phone number</span>
+            <input id="signupPhone" name="phoneNumber" type="tel" autocomplete="tel" placeholder="+1 555 123 4567" required>
+            <small class="field-hint">Your backend requires a phone number on signup.</small>
+          </label>
+
+          <label class="field">
+            <span>Email</span>
+            <input id="signupEmail" name="email" type="email" autocomplete="email" placeholder="you@example.com" required>
+          </label>
+
+          <div class="field-grid">
+            <label class="field">
+              <span>Password</span>
+              <span class="password-wrap">
+                <input id="signupPassword" name="password" type="password" autocomplete="new-password" placeholder="6–30 characters" minlength="6" maxlength="30" required>
+                <button type="button" class="password-toggle" data-toggle-password="signupPassword" aria-label="Show password">Show</button>
+              </span>
+            </label>
+
+            <label class="field">
+              <span>Confirm password</span>
+              <span class="password-wrap">
+                <input id="signupConfirmPassword" name="confirmPassword" type="password" autocomplete="new-password" placeholder="Repeat password" minlength="6" maxlength="30" required>
+                <button type="button" class="password-toggle" data-toggle-password="signupConfirmPassword" aria-label="Show password">Show</button>
+              </span>
+            </label>
+          </div>
+
+          <div class="form-alert" id="signupAlert" role="alert" hidden></div>
+
+          <button class="btn btn-primary btn-block" id="signupSubmit" type="submit">
+            Create account
+          </button>
+        </form>
+
+        <section class="otp-step" id="otpStep" hidden>
+          <div class="otp-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M4 6h16v12H4V6Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m4 7 8 6 8-6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </div>
+          <h2>Verify your email</h2>
+          <p class="otp-copy">
+            We sent a verification code to
+            <strong id="otpEmail">your email</strong>.
+          </p>
+
+          <form id="otpForm" novalidate>
+            <label class="field">
+              <span>Verification code</span>
+              <input id="otpInput" name="otp" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="Enter the code" maxlength="8" required>
+            </label>
+
+            <div class="form-alert" id="otpAlert" role="alert" hidden></div>
+
+            <button class="btn btn-primary btn-block" id="otpSubmit" type="submit">
+              Verify email
+            </button>
+          </form>
+
+          <p class="otp-note">
+            The code is sent by your existing backend. If it does not arrive,
+            check your spam folder.
+          </p>
+        </section>
+
+        <p class="auth-switch">
+          Already have an account?
+          <a href="login.html">Log in</a>
+        </p>
+      </div>
+    </main>
+  </div>
+
+  <script src="js/config.js"></script>
+  <script src="js/auth.js"></script>
+</body>
+</html>
