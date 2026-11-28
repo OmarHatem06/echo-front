@@ -3528,8 +3528,15 @@
 
     const isAdd = state.groupModalMode === "add";
     const name = ((els.groupNameInput && els.groupNameInput.value) || "").trim();
-    if (name.length < 2) {
+
+    // The name field is hidden and cleared in "add members" mode, so only
+    // validate it when a group is actually being created.
+    if (!isAdd && name.length < 2) {
       setModalAlert(els.groupAlert, "Enter a group name (at least 2 characters).");
+      return;
+    }
+    if (isAdd && !state.groupSelectedMembers.length) {
+      setModalAlert(els.groupAlert, "Select at least one member to add.");
       return;
     }
 
