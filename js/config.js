@@ -11,10 +11,14 @@
  */
 
 /*
- * All API and Socket.IO traffic goes to the hosted backend.
+ * Local pages talk to the local backend so new routes are available
+ * immediately. Hosted pages keep using the deployed backend.
  * Endpoint paths below are appended to this base URL unchanged.
  */
-const BACKEND_BASE_URL = "https://echo-chatting.onrender.com";
+const LOCAL_BACKEND = "http://localhost:2500";
+const HOSTED_BACKEND = "https://echo-chatting.onrender.com";
+const isLocalhost = /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
+const BACKEND_BASE_URL = isLocalhost ? LOCAL_BACKEND : HOSTED_BACKEND;
 
 window.CHAT_CONFIG = {
   BACKEND_URL: BACKEND_BASE_URL,
@@ -39,10 +43,18 @@ window.CHAT_CONFIG = {
     UPLOAD_PROFILE_PIC: "/user/upload/profilpic",
 
     // Groups: POST { GroupName }, POST { MemberId }, GET (no body).
+    // POST /user/leave/group/:GroupId (no body).
+    // POST /user/kick/:GroupId with JSON { userId }.
     // PATCH /user/update/group/:GroupId with JSON { GroupName }.
     CREATE_GROUP: "/user/create/group",
     ADD_GROUP_MEMBER: "/user/add/",
+    LEAVE_GROUP: "/user/leave/group/",
+    KICK_MEMBER: "/user/kick/",
     USER_GROUPS: "/user/get/group",
+    // DELETE /user/delete/message/:messageId (sender only, DMs).
+    DELETE_MESSAGE: "/user/delete/message/",
+    // DELETE /user/delete/groupmessage/:messageId (sender only, groups).
+    DELETE_GROUP_MESSAGE: "/user/delete/groupmessage/",
     UPDATE_GROUP: "/user/update/group/",
     // PATCH multipart/form-data, field "upload", returns { data: group }.
     UPDATE_GROUP_PIC: "/user/update/groupPic/",

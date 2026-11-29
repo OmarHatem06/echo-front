@@ -618,6 +618,64 @@
   }
 
   /* ------------------------------------------------------------------ */
+  /* In-app confirmation dialog                                          */
+  /* ------------------------------------------------------------------ */
+
+  let confirmResolver = null;
+
+  function syncModalOpenClass() {
+    const anyOpen = Array.prototype.some.call(
+      document.querySelectorAll(".modal-backdrop"),
+      function (element) {
+        return !element.hidden;
+      }
+    );
+    document.body.classList.toggle("modal-open", anyOpen);
+  }
+
+  function askConfirm(options) {
+    const opts = options || {};
+
+    return new Promise(function (resolve) {
+      if (!els.confirmModal) {
+        resolve(window.confirm(opts.message || "Are you sure?"));
+        return;
+      }
+      if (confirmResolver) confirmResolver(false);
+      confirmResolver = resolve;
+
+      if (els.confirmEyebrow) {
+        els.confirmEyebrow.textContent = opts.eyebrow || "Confirm";
+      }
+      if (els.confirmTitle) {
+        els.confirmTitle.textContent = opts.title || "Are you sure?";
+      }
+      if (els.confirmMessage) {
+        els.confirmMessage.textContent = opts.message || "";
+      }
+      if (els.confirmOk) {
+        els.confirmOk.textContent = opts.confirmLabel || "Confirm";
+      }
+
+      els.confirmModal.hidden = false;
+      syncModalOpenClass();
+      window.setTimeout(function () {
+        if (els.confirmOk) els.confirmOk.focus();
+      }, 30);
+    });
+  }
+
+  function closeConfirm(result) {
+    if (!els.confirmModal || els.confirmModal.hidden) return;
+
+    els.confirmModal.hidden = true;
+    syncModalOpenClass();
+    const resolve = confirmResolver;
+    confirmResolver = null;
+    if (resolve) resolve(Boolean(result));
+  }
+
+  /* ------------------------------------------------------------------ */
   /* Contacts (stored locally because the backend has no list endpoint)  */
   /* ------------------------------------------------------------------ */
 
@@ -920,6 +978,7 @@
         conversationId: id,
         isGroup: true,
         members: Array.isArray(group.Members) ? group.Members.map(idString) : [],
+        createdBy: idString(group.CreatedBy),
         online: false,
         profilePic:
           group.GroupPic ||
@@ -1371,6 +1430,9 @@
     if (els.addGroupMemberBtn) {
       els.addGroupMemberBtn.hidden = !contact.isGroup;
     }
+    if (els.leaveGroupBtn) {
+      els.leaveGroupBtn.hidden = !contact.isGroup;
+    }
 
     if (els.chatStatusText) {
       els.chatStatusText.textContent = contact.isGroup
@@ -1678,6 +1740,22 @@
       bubble.appendChild(reactBtn);
     }
 
+    // Only my own messages get a delete button. DMs and group messages live
+    // in different models, so handleDeleteMessage picks the matching route.
+    if (message.id && isMine) {
+      const deleteBtn = document.createElement("button");
+      deleteBtn.type = "button";
+      deleteBtn.className = "delete-msg-btn";
+      deleteBtn.title = "Delete message";
+      deleteBtn.setAttribute("aria-label", "Delete message");
+      deleteBtn.textContent = "🗑";
+      deleteBtn.addEventListener("click", function (event) {
+        event.stopPropagation();
+        handleDeleteMessage(message);
+      });
+      bubble.appendChild(deleteBtn);
+    }
+
     // Reaction badges: group messages can have several, so render one pill
     // per emoji with a count. Clicking a pill toggles that emoji for me.
     if (
@@ -1918,6 +1996,78 @@
       });
     } catch (error) {
       toast(error.message || "Reaction could not be saved.", "error");
+    }
+  }
+
+  /* Deletes one of my messages through the DM or group route, then drops its
+   * row and refreshes the conversation preview from the previous message. */
+  async function handleDeleteMessage(message) {
+    if (!message || !message.id) {
+      toast("Open the conversation again to delete this message.", "error");
+      return;
+    }
+    const isGroupMessage = Boolean(message.groupId || state.activeGroupId);
+
+    const confirmed = await askConfirm({
+      eyebrow: "Delete message",
+      title: "Delete this message?",
+      message: "This message will be permanently removed from the conversation.",
+      confirmLabel: "Delete message"
+    });
+    if (!confirmed) return;
+
+    try {
+      const endpoint = isGroupMessage
+        ? cfg.ENDPOINTS.DELETE_GROUP_MESSAGE
+        : cfg.ENDPOINTS.DELETE_MESSAGE;
+      await window.Auth.apiFetch(
+        endpoint + encodeURIComponent(message.id),
+        { method: "DELETE" }
+      );
+
+      state.messages = state.messages.filter(function (item) {
+        return item.id !== message.id;
+      });
+
+      const row = els.messages.querySelector(
+        '.message-row[data-message-id="' + message.id + '"]'
+      );
+      if (row) row.remove();
+
+      const contactId = isGroupMessage
+        ? message.groupId ||
+          state.activeGroupId ||
+          (state.activeContact && state.activeContact.id)
+        : message.receiverId ||
+          (state.activeContact && state.activeContact.id);
+      const last = state.messages[state.messages.length - 1];
+      if (contactId) {
+        upsertContact(
+          {
+            id: contactId,
+            lastMessage: last
+              ? last.content ||
+                (last.attachments.length
+                  ? attachmentLabel(last.attachments[0])
+                  : last.imgUrl.length
+                    ? IMAGE_PLACEHOLDER
+                    : last.videoUrl.length
+                      ? VIDEO_PLACEHOLDER
+                      : "")
+              : "",
+            lastMessageAt: last ? last.createdAt : "",
+            lastMessageBy: last ? last.senderId : ""
+          },
+          false
+        );
+        state.activeContact = findContact(contactId) || state.activeContact;
+      }
+
+      if (els.messagesEmpty) els.messagesEmpty.hidden = state.messages.length > 0;
+      renderConversations();
+      toast("Message deleted.", "success");
+    } catch (error) {
+      toast(error.message || "Message could not be deleted.", "error");
     }
   }
 
@@ -3086,6 +3236,10 @@
       els.groupPhotoSubmit.disabled = busy || !state.pendingGroupPicFile;
     }
     if (els.changeGroupPicBtn) els.changeGroupPicBtn.disabled = busy;
+    if (els.leaveGroupBtn) els.leaveGroupBtn.disabled = busy;
+    document.querySelectorAll(".member-manage-kick").forEach(function (button) {
+      button.disabled = busy;
+    });
   }
 
   function setGroupSaving(active) {
@@ -3113,7 +3267,12 @@
     setModalAlert(els.groupAlert, "");
 
     if (els.groupPhotoRow) els.groupPhotoRow.hidden = !isRename;
-    if (isRename) showGroupAvatar(state.activeContact);
+    if (els.groupMembersManage) els.groupMembersManage.hidden = !isRename;
+    if (els.groupMemberList) els.groupMemberList.innerHTML = "";
+    if (isRename) {
+      showGroupAvatar(state.activeContact);
+      renderGroupMemberManagement();
+    }
     if (els.groupNameField) els.groupNameField.hidden = isAdd;
     if (els.groupNameInput) {
       els.groupNameInput.value = isRename
@@ -3132,7 +3291,7 @@
     }
     if (els.groupModalCopy) {
       els.groupModalCopy.textContent = isRename
-        ? "Rename the group or upload a new photo. Each saves independently."
+        ? "Rename the group, manage members, or upload a new photo. Each saves independently."
         : isAdd
           ? "Search for users and pick the members you want to add. You are added as the group creator automatically."
           : "Give your new group a name, then add members.";
@@ -3411,6 +3570,146 @@
     });
   }
 
+  function renderGroupMemberManagement() {
+    const list = els.groupMemberList;
+    if (!list) return;
+
+    list.innerHTML = "";
+    const contact = state.activeContact || {};
+    const members = Array.isArray(contact.members) ? contact.members : [];
+    const canKick =
+      idString(contact.createdBy || contact.CreatedBy) ===
+      idString(state.user.id);
+
+    if (!members.length) {
+      const note = document.createElement("div");
+      note.className = "search-note";
+      note.textContent = "No members are loaded for this group yet.";
+      list.appendChild(note);
+      return;
+    }
+
+    members.forEach(function (rawId) {
+      const id = idString(rawId);
+      if (!id) return;
+
+      const label = knownUsername(id) || labelForId(id);
+      const row = document.createElement("div");
+      row.className = "member-manage-row";
+      row.appendChild(
+        createAvatar(label, id, "avatar-sm", false, knownProfilePic(id))
+      );
+
+      const name = document.createElement("span");
+      name.className = "member-manage-name";
+      name.textContent = label;
+      row.appendChild(name);
+
+      if (canKick && id !== idString(state.user.id)) {
+        const kick = document.createElement("button");
+        kick.type = "button";
+        kick.className = "member-manage-kick";
+        kick.textContent = "Kick";
+        kick.title = "Remove " + label + " from the group";
+        kick.addEventListener("click", function () {
+          kickGroupMember(id, label);
+        });
+        row.appendChild(kick);
+      }
+
+      list.appendChild(row);
+    });
+  }
+
+  async function kickGroupMember(memberId, label) {
+    const groupId = state.activeGroupId;
+    if (!groupId || state.groupSaving) return;
+    const confirmed = await askConfirm({
+      eyebrow: "Remove member",
+      title: "Remove " + label + "?",
+      message: "This member will be removed from the group. They will lose access to its messages.",
+      confirmLabel: "Remove member"
+    });
+    if (!confirmed) return;
+
+    setGroupSaving(true);
+    setModalAlert(els.groupAlert, "");
+
+    try {
+      await window.Auth.apiFetch(
+        cfg.ENDPOINTS.KICK_MEMBER + encodeURIComponent(groupId),
+        { method: "POST", body: { userId: memberId } }
+      );
+
+      const remove = function (contact) {
+        if (contact && Array.isArray(contact.members)) {
+          contact.members = contact.members.filter(function (id) {
+            return idString(id) !== idString(memberId);
+          });
+        }
+      };
+      remove(findContact(groupId));
+      remove(state.activeContact);
+      saveContacts();
+      renderGroupMemberManagement();
+      updateChatHeader();
+      setModalAlert(els.groupAlert, label + " was removed.", "success");
+      toast("Member removed from the group.", "success");
+    } catch (error) {
+      setModalAlert(
+        els.groupAlert,
+        error.message || "Could not remove this member.",
+        "error"
+      );
+    } finally {
+      setGroupSaving(false);
+    }
+  }
+
+  async function leaveGroup() {
+    const groupId = state.activeGroupId;
+    if (!groupId || state.groupSaving) return;
+    const confirmed = await askConfirm({
+      eyebrow: "Leave group",
+      title: "Leave this group?",
+      message: "You will lose access to this group and its messages.",
+      confirmLabel: "Leave group"
+    });
+    if (!confirmed) return;
+
+    setGroupSaving(true);
+    setModalAlert(els.groupAlert, "");
+
+    try {
+      await window.Auth.apiFetch(
+        cfg.ENDPOINTS.LEAVE_GROUP + encodeURIComponent(groupId),
+        { method: "POST" }
+      );
+
+      closeGroupModal();
+      state.activeGroupId = "";
+      state.activeContact = null;
+      state.activeConversationId = "";
+      state.messages = [];
+      state.seenKeys.clear();
+      els.messages.innerHTML = "";
+      els.chatView.hidden = true;
+      els.welcomeState.hidden = false;
+      document.body.classList.remove("chat-open");
+
+      await loadServerConversations(true);
+      toast("You left the group.", "success");
+    } catch (error) {
+      setModalAlert(
+        els.groupAlert,
+        error.message || "Could not leave the group.",
+        "error"
+      );
+    } finally {
+      setGroupSaving(false);
+    }
+  }
+
   function createGroupMemberRow(user) {
     const selected = state.groupSelectedMembers.some(function (member) {
       return member.id === user.id;
@@ -3592,6 +3891,7 @@
                 return member.id;
               })
             ),
+            createdBy: state.user.id,
             conversationId: groupId
           };
         openGroup(contact);
@@ -4089,6 +4389,10 @@
       els.groupPhotoSubmit.addEventListener("click", saveGroupPhoto);
     }
 
+    if (els.leaveGroupBtn) {
+      els.leaveGroupBtn.addEventListener("click", leaveGroup);
+    }
+
     if (els.groupMemberSearch) {
       els.groupMemberSearch.addEventListener("input", scheduleGroupMemberSearch);
       els.groupMemberSearch.addEventListener("keydown", function (event) {
@@ -4140,9 +4444,34 @@
       els.profilePicInput.addEventListener("change", handleProfilePicChange);
     }
 
+    if (els.confirmOk) {
+      els.confirmOk.addEventListener("click", function () {
+        closeConfirm(true);
+      });
+    }
+    if (els.confirmCancel) {
+      els.confirmCancel.addEventListener("click", function () {
+        closeConfirm(false);
+      });
+    }
+    if (els.confirmClose) {
+      els.confirmClose.addEventListener("click", function () {
+        closeConfirm(false);
+      });
+    }
+    if (els.confirmModal) {
+      els.confirmModal.addEventListener("click", function (event) {
+        if (event.target === els.confirmModal) closeConfirm(false);
+      });
+    }
+
     document.addEventListener("keydown", function (event) {
       if (event.key === "Escape") {
         closeReactionPicker();
+        if (els.confirmModal && !els.confirmModal.hidden) {
+          closeConfirm(false);
+          return;
+        }
         if (els.newChatModal && !els.newChatModal.hidden) closeNewChatModal();
         if (els.groupModal && !els.groupModal.hidden) closeGroupModal();
         if (els.profileModal && !els.profileModal.hidden) closeProfileModal();
@@ -4295,6 +4624,9 @@
       "groupMemberSearch",
       "groupMemberResults",
       "groupSelectedMembers",
+      "groupMembersManage",
+      "groupMemberList",
+      "leaveGroupBtn",
       "groupAlert",
       "groupSubmit",
       "openProfileBtn",
@@ -4311,6 +4643,13 @@
       "profileAlert",
       "profileCancel",
       "profileSubmit",
+      "confirmModal",
+      "confirmEyebrow",
+      "confirmTitle",
+      "confirmMessage",
+      "confirmOk",
+      "confirmCancel",
+      "confirmClose",
       "toast"
     ].forEach(function (id) {
       els[id] = document.getElementById(id);

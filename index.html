@@ -149,6 +149,12 @@
                 <path d="M18 7v6M15 10h6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>
               </svg>
             </button>
+            <button class="icon-btn danger-icon" id="leaveGroupBtn" type="button" title="Leave group" aria-label="Leave group" hidden>
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <path d="M10 17l5-5-5-5M15 12H4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+            </button>
             <span class="connection-pill connecting" id="connectionPill">Connecting</span>
           </div>
         </header>
@@ -276,6 +282,11 @@
           </div>
         </div>
 
+        <div class="group-members-manage" id="groupMembersManage" hidden>
+          <span class="field-hint">Group members</span>
+          <div class="member-manage-list" id="groupMemberList"></div>
+        </div>
+
         <label class="field" id="groupNameField">
           <span>Group name</span>
           <input id="groupNameInput" name="GroupName" type="text" placeholder="e.g. Weekend trip" autocomplete="off" spellcheck="false">
@@ -356,6 +367,29 @@
       <p class="modal-note">
         Only username, email and phone number can be updated here. Password changes and account verification are not part of this form.
       </p>
+    </div>
+  </div>
+
+  <div class="modal-backdrop confirm-backdrop" id="confirmModal" hidden>
+    <div class="modal modal-confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMessage">
+      <div class="modal-head">
+        <div>
+          <span class="eyebrow" id="confirmEyebrow">Confirm</span>
+          <h3 id="confirmTitle">Are you sure?</h3>
+        </div>
+        <button class="icon-btn" id="confirmClose" type="button" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+            <path d="m7 7 10 10M17 7 7 17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          </svg>
+        </button>
+      </div>
+
+      <p class="modal-copy" id="confirmMessage"></p>
+
+      <div class="modal-actions">
+        <button class="btn btn-ghost" id="confirmCancel" type="button">Cancel</button>
+        <button class="btn btn-danger" id="confirmOk" type="button">Confirm</button>
+      </div>
     </div>
   </div>
 
