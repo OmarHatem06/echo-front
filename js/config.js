@@ -42,19 +42,11 @@ window.CHAT_CONFIG = {
     UPDATE_MY_PROFILE: "/user/update/myprofile",
     UPLOAD_PROFILE_PIC: "/user/upload/profilpic",
 
-    // Groups: POST { GroupName }, POST { MemberId }, GET (no body).
-    // POST /user/leave/group/:GroupId (no body).
-    // POST /user/kick/:GroupId with JSON { userId }.
+    // Groups: POST { GroupName }, GET (no body).
+    // Adding, kicking, leaving and deleting messages use socket events.
     // PATCH /user/update/group/:GroupId with JSON { GroupName }.
     CREATE_GROUP: "/user/create/group",
-    ADD_GROUP_MEMBER: "/user/add/",
-    LEAVE_GROUP: "/user/leave/group/",
-    KICK_MEMBER: "/user/kick/",
     USER_GROUPS: "/user/get/group",
-    // DELETE /user/delete/message/:messageId (sender only, DMs).
-    DELETE_MESSAGE: "/user/delete/message/",
-    // DELETE /user/delete/groupmessage/:messageId (sender only, groups).
-    DELETE_GROUP_MESSAGE: "/user/delete/groupmessage/",
     UPDATE_GROUP: "/user/update/group/",
     // PATCH multipart/form-data, field "upload", returns { data: group }.
     UPDATE_GROUP_PIC: "/user/update/groupPic/",
@@ -117,6 +109,24 @@ window.CHAT_CONFIG = {
       RECEIVE_GROUP_MESSAGES: "recieveloadedmsg",
       RECEIVE_GROUP_MESSAGE: "recievegroupmsg",
       RECEIVE_GROUP_MESSAGE_DIRECT: "recievegroupmessage",
+
+      // Leaving a group is a socket action. The backend removes the member and
+      // broadcasts userLeftGroup to the group room before acknowledging.
+      LEAVE_GROUP: "leaveGroup",
+      USER_LEFT_GROUP: "userLeftGroup",
+
+      // Group membership changes (also socket actions).
+      ADD_MEMBER: "AddMember",
+      KICK_USER: "kickUser",
+      GROUP_ADDED: "groupAdded",
+      GROUP_MEMBER_ADDED: "groupMemberAdded",
+      KICK_MEMBER: "kickMember",
+
+      // Message deletion (also socket actions).
+      DELETE_MESSAGE: "deleteMessage",
+      DELETE_GROUP_MESSAGE: "deleteGroupMessage",
+      MESSAGE_DELETED: "deletedmessage",
+      GROUP_MESSAGE_DELETED: "messageIsdeleted",
 
       // Presence is driven by src/socket/connected.users.js on the backend.
       // It emits userOnline / userOffline, plus the current list on connect.

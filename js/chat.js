@@ -1435,11 +1435,13 @@
     }
 
     if (els.chatStatusText) {
-      els.chatStatusText.textContent = contact.isGroup
-        ? "Group · " + (contact.members ? contact.members.length : 0) + " members"
-        : contact.online
-          ? "Online"
-          : "Offline";
+      if (contact.isGroup) {
+        const count = contact.members ? contact.members.length : 0;
+        els.chatStatusText.textContent =
+          "Group · " + count + (count === 1 ? " member" : " members");
+      } else {
+        els.chatStatusText.textContent = contact.online ? "Online" : "Offline";
+      }
     }
     if (els.chatStatusDot) {
       els.chatStatusDot.className =
@@ -1520,6 +1522,25 @@
     divider.className = "date-divider";
     divider.textContent = formatDateDivider(value);
     return divider;
+  }
+
+  /* Group activity such as "X left the group". These are live-only notices,
+   * not stored messages, so they are appended straight to the message list. */
+  function appendSystemMessage(text) {
+    if (!els.messages) return;
+
+    const row = document.createElement("div");
+    row.className = "system-message";
+
+    const pill = document.createElement("span");
+    pill.className = "system-message-text";
+    pill.textContent = text;
+
+    row.appendChild(pill);
+    els.messages.appendChild(row);
+
+    if (els.messagesEmpty) els.messagesEmpty.hidden = true;
+    if (state.pinnedToBottom) scrollToBottom(true);
   }
 
   /* A clickable file card: PDF logo, file name, size and MIME type.
@@ -1999,8 +2020,61 @@
     }
   }
 
-  /* Deletes one of my messages through the DM or group route, then drops its
-   * row and refreshes the conversation preview from the previous message. */
+  /* Recomputes the sidebar preview for the open conversation after one of its
+   * messages disappears. */
+  function refreshActiveConversationPreview() {
+    const contactId =
+      state.activeGroupId || (state.activeContact && state.activeContact.id);
+    if (!contactId) return;
+
+    const last = state.messages[state.messages.length - 1];
+    upsertContact(
+      {
+        id: contactId,
+        lastMessage: last
+          ? last.content ||
+            (last.attachments.length
+              ? attachmentLabel(last.attachments[0])
+              : last.imgUrl.length
+                ? IMAGE_PLACEHOLDER
+                : last.videoUrl.length
+                  ? VIDEO_PLACEHOLDER
+                  : "")
+          : "",
+        lastMessageAt: last ? last.createdAt : "",
+        lastMessageBy: last ? last.senderId : ""
+      },
+      false
+    );
+    state.activeContact = findContact(contactId) || state.activeContact;
+  }
+
+  /* Drops a deleted message from local state and the DOM. Also used for
+   * deletions announced over the socket to the other participant. */
+  function removeMessageFromView(messageId) {
+    const id = String(messageId || "");
+    if (!id) return false;
+
+    const before = state.messages.length;
+    state.messages = state.messages.filter(function (item) {
+      return String(item.id) !== id;
+    });
+
+    const row = els.messages.querySelector(
+      '.message-row[data-message-id="' + id + '"]'
+    );
+    if (row) row.remove();
+
+    if (state.messages.length === before) return false;
+
+    refreshActiveConversationPreview();
+    if (els.messagesEmpty) els.messagesEmpty.hidden = state.messages.length > 0;
+    renderConversations();
+    return true;
+  }
+
+  /* Deletes one of my messages through the DM or group socket event, then
+   * drops its row and refreshes the conversation preview. */
   async function handleDeleteMessage(message) {
     if (!message || !message.id) {
       toast("Open the conversation again to delete this message.", "error");
@@ -2017,54 +2091,20 @@
     if (!confirmed) return;
 
     try {
-      const endpoint = isGroupMessage
-        ? cfg.ENDPOINTS.DELETE_GROUP_MESSAGE
-        : cfg.ENDPOINTS.DELETE_MESSAGE;
-      await window.Auth.apiFetch(
-        endpoint + encodeURIComponent(message.id),
-        { method: "DELETE" }
-      );
-
-      state.messages = state.messages.filter(function (item) {
-        return item.id !== message.id;
+      const event = isGroupMessage
+        ? cfg.SOCKET.EVENTS.DELETE_GROUP_MESSAGE
+        : cfg.SOCKET.EVENTS.DELETE_MESSAGE;
+      const response = await window.ChatSocket.emitWithAck(event, {
+        messageId: message.id
       });
-
-      const row = els.messages.querySelector(
-        '.message-row[data-message-id="' + message.id + '"]'
-      );
-      if (row) row.remove();
-
-      const contactId = isGroupMessage
-        ? message.groupId ||
-          state.activeGroupId ||
-          (state.activeContact && state.activeContact.id)
-        : message.receiverId ||
-          (state.activeContact && state.activeContact.id);
-      const last = state.messages[state.messages.length - 1];
-      if (contactId) {
-        upsertContact(
-          {
-            id: contactId,
-            lastMessage: last
-              ? last.content ||
-                (last.attachments.length
-                  ? attachmentLabel(last.attachments[0])
-                  : last.imgUrl.length
-                    ? IMAGE_PLACEHOLDER
-                    : last.videoUrl.length
-                      ? VIDEO_PLACEHOLDER
-                      : "")
-              : "",
-            lastMessageAt: last ? last.createdAt : "",
-            lastMessageBy: last ? last.senderId : ""
-          },
-          false
+      if (!response || response.success !== true) {
+        throw new Error(
+          (response && (response.message || response.data)) ||
+            "Message could not be deleted."
         );
-        state.activeContact = findContact(contactId) || state.activeContact;
       }
 
-      if (els.messagesEmpty) els.messagesEmpty.hidden = state.messages.length > 0;
-      renderConversations();
+      removeMessageFromView(message.id);
       toast("Message deleted.", "success");
     } catch (error) {
       toast(error.message || "Message could not be deleted.", "error");
@@ -2161,6 +2201,22 @@
   function showChatView() {
     if (els.welcomeState) els.welcomeState.hidden = true;
     if (els.chatView) els.chatView.hidden = false;
+  }
+
+  /* Clears the open group chat and returns to the welcome state. Used when
+   * the current user leaves the group (from this tab or another one). */
+  function closeActiveGroupChat() {
+    closeGroupModal();
+    state.activeGroupId = "";
+    state.activeContact = null;
+    state.activeConversationId = "";
+    state.messages = [];
+    state.seenKeys.clear();
+    state.lastRenderedDate = "";
+    els.messages.innerHTML = "";
+    els.chatView.hidden = true;
+    els.welcomeState.hidden = false;
+    document.body.classList.remove("chat-open");
   }
 
   async function openGroup(contact) {
@@ -2599,6 +2655,142 @@
       renderConversations();
     }
     if (appended) els.messagesEmpty.hidden = true;
+  }
+
+  /* A member left the group. The backend broadcasts { userId, groupId,
+   * usrername } to the group room (note the backend's "usrername" typo).
+   * Mirror the removal locally so the header count changes immediately. */
+  function handleUserLeftGroup(payload) {
+    const data = payload || {};
+    const groupId = idString(data.groupId || data.GroupId);
+    const userId = idString(data.userId || data.UserId || data.id);
+    if (!groupId || !userId) return;
+
+    const username =
+      String(data.username || data.usrername || data.Username || "") ||
+      knownUsername(userId) ||
+      labelForId(userId);
+
+    const isSelf = userId === idString(state.user.id);
+    const removeMember = function (target) {
+      if (target && Array.isArray(target.members)) {
+        target.members = target.members.filter(function (id) {
+          return idString(id) !== userId;
+        });
+      }
+    };
+
+    removeMember(findContact(groupId));
+    if (state.activeContact && idString(state.activeContact.id) === groupId) {
+      removeMember(state.activeContact);
+    }
+    saveContacts();
+    renderConversations();
+
+    const isActive = state.activeGroupId === groupId;
+
+    if (isActive) {
+      updateChatHeader();
+      if (els.groupModal && !els.groupModal.hidden) {
+        renderGroupMemberManagement();
+      }
+      if (!isSelf) {
+        appendSystemMessage(username + " left the group");
+      }
+    }
+
+    // The leaver's own tab normally cleans up when the emit acknowledges.
+    // This branch covers the same user leaving from another tab.
+    if (isSelf && isActive && !state.groupSaving) {
+      closeActiveGroupChat();
+      loadServerConversations(true, { silent: true });
+    }
+  }
+
+  /* Someone joined a group we have open: keep the member count in sync. */
+  function handleGroupMemberAdded(payload) {
+    const data = payload || {};
+    const groupId = idString(data.groupId || data.GroupId);
+    const userId = idString(data.userId || data.UserId);
+    if (!groupId || !userId) return;
+
+    const addMember = function (target) {
+      if (!target || !Array.isArray(target.members)) return;
+      const exists = target.members.some(function (id) {
+        return idString(id) === userId;
+      });
+      if (!exists) target.members.push(userId);
+    };
+
+    addMember(findContact(groupId));
+    if (state.activeContact && idString(state.activeContact.id) === groupId) {
+      addMember(state.activeContact);
+      updateChatHeader();
+      if (els.groupModal && !els.groupModal.hidden) {
+        renderGroupMemberManagement();
+      }
+    }
+    saveContacts();
+    renderConversations();
+  }
+
+  /* The current user was added to a group. Refetch the sidebar so the new
+   * conversation appears immediately instead of waiting for the poll. */
+  function handleGroupAdded() {
+    loadServerConversations(true, { silent: true });
+  }
+
+  /* A member was removed by the group creator. The kicked user loses the
+   * conversation; everyone else just sees the member count change. */
+  function handleKickMember(payload) {
+    const data = payload || {};
+    const groupId = idString(data.groupId || data.GroupId);
+    const userId = idString(data.userId || data.UserId);
+    if (!groupId || !userId) return;
+
+    const username =
+      String(data.username || data.usrername || data.Username || "") ||
+      knownUsername(userId) ||
+      labelForId(userId);
+    const isSelf = userId === idString(state.user.id);
+
+    if (isSelf) {
+      state.contacts = state.contacts.filter(function (contact) {
+        return contact.id !== groupId;
+      });
+      saveContacts();
+      if (state.activeGroupId === groupId) closeActiveGroupChat();
+      renderConversations();
+      loadServerConversations(true, { silent: true });
+      toast("You were removed from the group.", "error");
+      return;
+    }
+
+    const removeMember = function (target) {
+      if (target && Array.isArray(target.members)) {
+        target.members = target.members.filter(function (id) {
+          return idString(id) !== userId;
+        });
+      }
+    };
+
+    removeMember(findContact(groupId));
+    if (state.activeGroupId === groupId) {
+      removeMember(state.activeContact);
+      updateChatHeader();
+      if (els.groupModal && !els.groupModal.hidden) {
+        renderGroupMemberManagement();
+      }
+      appendSystemMessage(username + " was removed from the group");
+    }
+    saveContacts();
+    renderConversations();
+  }
+
+  /* A message was deleted by its sender; remove it live for the recipient. */
+  function handleMessageDeleted(payload) {
+    const data = payload || {};
+    removeMessageFromView(data.messageId || data._id || data.id);
   }
 
   function handleGroupMessagesLoaded(messages) {
@@ -3636,10 +3828,15 @@
     setModalAlert(els.groupAlert, "");
 
     try {
-      await window.Auth.apiFetch(
-        cfg.ENDPOINTS.KICK_MEMBER + encodeURIComponent(groupId),
-        { method: "POST", body: { userId: memberId } }
+      const response = await window.ChatSocket.emitWithAck(
+        cfg.SOCKET.EVENTS.KICK_USER,
+        { groupId: groupId, userId: memberId }
       );
+      if (!response || response.success !== true) {
+        throw new Error(
+          (response && response.message) || "Could not remove this member."
+        );
+      }
 
       const remove = function (contact) {
         if (contact && Array.isArray(contact.members)) {
@@ -3681,22 +3878,17 @@
     setModalAlert(els.groupAlert, "");
 
     try {
-      await window.Auth.apiFetch(
-        cfg.ENDPOINTS.LEAVE_GROUP + encodeURIComponent(groupId),
-        { method: "POST" }
+      const response = await window.ChatSocket.emitWithAck(
+        cfg.SOCKET.EVENTS.LEAVE_GROUP,
+        { groupId: groupId }
       );
+      if (!response || response.success !== true) {
+        throw new Error(
+          (response && response.message) || "Could not leave the group."
+        );
+      }
 
-      closeGroupModal();
-      state.activeGroupId = "";
-      state.activeContact = null;
-      state.activeConversationId = "";
-      state.messages = [];
-      state.seenKeys.clear();
-      els.messages.innerHTML = "";
-      els.chatView.hidden = true;
-      els.welcomeState.hidden = false;
-      document.body.classList.remove("chat-open");
-
+      closeActiveGroupChat();
       await loadServerConversations(true);
       toast("You left the group.", "success");
     } catch (error) {
@@ -3858,10 +4050,16 @@
 
       for (let i = 0; i < state.groupSelectedMembers.length; i++) {
         const member = state.groupSelectedMembers[i];
-        await window.Auth.apiFetch(
-          cfg.ENDPOINTS.ADD_GROUP_MEMBER + encodeURIComponent(groupId),
-          { method: "POST", body: { MemberId: member.id } }
+        const response = await window.ChatSocket.emitWithAck(
+          cfg.SOCKET.EVENTS.ADD_MEMBER,
+          { GroupId: groupId, memberId: member.id }
         );
+        if (!response || response.success !== true) {
+          throw new Error(
+            (response && response.message) ||
+              "Could not add " + (member.username || "this member") + "."
+          );
+        }
       }
 
       await loadServerConversations(true);
@@ -4705,6 +4903,28 @@
 
     state.unsubscribers.push(
       window.ChatSocket.onGroupMessages(handleGroupMessagesLoaded)
+    );
+
+    state.unsubscribers.push(
+      window.ChatSocket.onUserLeftGroup(handleUserLeftGroup)
+    );
+
+    state.unsubscribers.push(
+      window.ChatSocket.onGroupMemberAdded(handleGroupMemberAdded)
+    );
+
+    state.unsubscribers.push(window.ChatSocket.onGroupAdded(handleGroupAdded));
+
+    state.unsubscribers.push(
+      window.ChatSocket.onKickMember(handleKickMember)
+    );
+
+    state.unsubscribers.push(
+      window.ChatSocket.onMessageDeleted(handleMessageDeleted)
+    );
+
+    state.unsubscribers.push(
+      window.ChatSocket.onGroupMessageDeleted(handleMessageDeleted)
     );
 
     state.unsubscribers.push(

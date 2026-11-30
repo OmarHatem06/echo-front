@@ -1877,6 +1877,24 @@ kbd {
   background: linear-gradient(90deg, var(--border), transparent);
 }
 
+/* Live group notices such as "Alice left the group". */
+.system-message {
+  display: flex;
+  justify-content: center;
+  margin: 12px 0;
+}
+
+.system-message-text {
+  max-width: 80%;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(148, 163, 184, 0.14);
+  border: 1px solid var(--border);
+  color: var(--text-3);
+  font-size: 12px;
+  text-align: center;
+}
+
 .messages-loading {
   position: absolute;
   inset: 0;

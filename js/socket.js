@@ -19,6 +19,12 @@
   const attachmentHandlers = new Set();
   const groupMessageHandlers = new Set();
   const groupLoadedHandlers = new Set();
+  const groupLeftHandlers = new Set();
+  const groupMemberAddedHandlers = new Set();
+  const groupAddedHandlers = new Set();
+  const kickHandlers = new Set();
+  const messageDeletedHandlers = new Set();
+  const groupMessageDeletedHandlers = new Set();
 
   function notify(handlers, payload) {
     handlers.forEach(function (handler) {
@@ -176,6 +182,34 @@
       notify(groupLoadedHandlers, payload);
     });
 
+    // Broadcast to the group room after a member leaves:
+    // { userId, groupId, usrername }.
+    socket.on(cfg.SOCKET.EVENTS.USER_LEFT_GROUP, function (payload) {
+      notify(groupLeftHandlers, payload);
+    });
+
+    // Membership changes: { groupId, userId, username }.
+    socket.on(cfg.SOCKET.EVENTS.GROUP_MEMBER_ADDED, function (payload) {
+      notify(groupMemberAddedHandlers, payload);
+    });
+    socket.on(cfg.SOCKET.EVENTS.KICK_MEMBER, function (payload) {
+      notify(kickHandlers, payload);
+    });
+
+    // Sent to the added member's personal room so their sidebar updates
+    // without waiting for the periodic conversation refresh.
+    socket.on(cfg.SOCKET.EVENTS.GROUP_ADDED, function (payload) {
+      notify(groupAddedHandlers, payload);
+    });
+
+    // { messageId, ConversationId | groupId, deletedBy }.
+    socket.on(cfg.SOCKET.EVENTS.MESSAGE_DELETED, function (payload) {
+      notify(messageDeletedHandlers, payload);
+    });
+    socket.on(cfg.SOCKET.EVENTS.GROUP_MESSAGE_DELETED, function (payload) {
+      notify(groupMessageDeletedHandlers, payload);
+    });
+
     return socket;
   }
 
@@ -294,6 +328,48 @@
     };
   }
 
+  function onUserLeftGroup(handler) {
+    groupLeftHandlers.add(handler);
+    return function () {
+      groupLeftHandlers.delete(handler);
+    };
+  }
+
+  function onGroupMemberAdded(handler) {
+    groupMemberAddedHandlers.add(handler);
+    return function () {
+      groupMemberAddedHandlers.delete(handler);
+    };
+  }
+
+  function onGroupAdded(handler) {
+    groupAddedHandlers.add(handler);
+    return function () {
+      groupAddedHandlers.delete(handler);
+    };
+  }
+
+  function onKickMember(handler) {
+    kickHandlers.add(handler);
+    return function () {
+      kickHandlers.delete(handler);
+    };
+  }
+
+  function onMessageDeleted(handler) {
+    messageDeletedHandlers.add(handler);
+    return function () {
+      messageDeletedHandlers.delete(handler);
+    };
+  }
+
+  function onGroupMessageDeleted(handler) {
+    groupMessageDeletedHandlers.add(handler);
+    return function () {
+      groupMessageDeletedHandlers.delete(handler);
+    };
+  }
+
   function onConnection(handler) {
     connectionHandlers.add(handler);
     return function () {
@@ -316,6 +392,12 @@
     attachmentHandlers.clear();
     groupMessageHandlers.clear();
     groupLoadedHandlers.clear();
+    groupLeftHandlers.clear();
+    groupMemberAddedHandlers.clear();
+    groupAddedHandlers.clear();
+    kickHandlers.clear();
+    messageDeletedHandlers.clear();
+    groupMessageDeletedHandlers.clear();
   }
 
   function isConnected() {
@@ -337,6 +419,12 @@
     onAttachment: onAttachment,
     onGroupMessage: onGroupMessage,
     onGroupMessages: onGroupMessages,
+    onUserLeftGroup: onUserLeftGroup,
+    onGroupMemberAdded: onGroupMemberAdded,
+    onGroupAdded: onGroupAdded,
+    onKickMember: onKickMember,
+    onMessageDeleted: onMessageDeleted,
+    onGroupMessageDeleted: onGroupMessageDeleted,
     onStatus: onStatus
   };
 })();
